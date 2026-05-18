@@ -30,6 +30,9 @@ class Program
 
         _config = AppConfig.Load();
 
+        // 初始化自动关闭定时器
+        WindowManager.InitAutoClose(_config.AutoCloseAfterMinutes);
+
         _targetHwnd = WindowFinder.Find(_config.TargetWindow);
         if (_targetHwnd != 0)
         {

@@ -32,6 +32,9 @@ public record AppConfig
     [JsonPropertyName("autoHideOnFocusLost")]
     public bool AutoHideOnFocusLost { get; init; } = false;
 
+    [JsonPropertyName("autoCloseAfterMinutes")]
+    public double AutoCloseAfterMinutes { get; init; } = 0;
+
     public static AppConfig Load()
     {
         string configDir = Path.Combine(
