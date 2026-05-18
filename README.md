@@ -9,8 +9,9 @@
 - **启动即隐藏**：程序启动后自动隐藏目标窗口
 - **恢复最前**：窗口恢复时自动获取焦点并置顶
 - **锁屏隐藏**：系统锁定时自动隐藏目标窗口
-- **失焦隐藏**（可选）：窗口失去焦点后自动隐藏
+- **最小化隐藏**：目标窗口被最小化时自动隐藏
 - **超时关闭**（可选）：窗口隐藏超过设定时间后自动关闭
+- **开机自启**（可选）：通过注册表设置开机自动运行
 - **无界面运行**：无窗口、无托盘图标，纯后台进程
 
 ## 编译
@@ -38,8 +39,8 @@ dotnet build -c Release          # Release 构建
     "matchBy": "processName",
     "value": "notepad.exe"
   },
-  "autoHideOnFocusLost": false,
-  "autoCloseAfterMinutes": 0
+  "autoCloseAfterMinutes": 0,
+  "autoStartOnBoot": false
 }
 ```
 
@@ -49,8 +50,8 @@ dotnet build -c Release          # Release 构建
 | `hotkey.modifiers` | 修饰键数组，可选 `Ctrl`、`Alt`、`Shift`、`Win` | `["Ctrl", "Alt"]` |
 | `targetWindow.matchBy` | 匹配方式：`processName`、`windowTitle`、`windowClass` | `"processName"` |
 | `targetWindow.value` | 匹配值 | `""` |
-| `autoHideOnFocusLost` | 窗口失焦后自动隐藏 | `false` |
 | `autoCloseAfterMinutes` | 隐藏 N 分钟后自动关闭（0=关闭此功能） | `0` |
+| `autoStartOnBoot` | 开机自启（通过注册表 `HKCU\...\Run` 实现） | `false` |
 
 ### 2. 运行
 
@@ -78,25 +79,25 @@ dotnet build -c Release          # Release 构建
 }
 ```
 
-### 失焦自动隐藏
-
-```json
-{
-  "hotkey": { "key": "F12", "modifiers": ["Ctrl", "Alt"] },
-  "targetWindow": { "matchBy": "windowTitle", "value": "Chrome" },
-  "autoHideOnFocusLost": true
-}
-```
-
-### 隐藏 5 分钟后自动关闭
+### 开机自启 + 隐藏 5 分钟后自动关闭
 
 ```json
 {
   "hotkey": { "key": "F12", "modifiers": ["Ctrl", "Alt"] },
   "targetWindow": { "matchBy": "processName", "value": "notepad.exe" },
-  "autoCloseAfterMinutes": 5
+  "autoCloseAfterMinutes": 5,
+  "autoStartOnBoot": true
 }
 ```
+
+## 隐藏逻辑
+
+| 触发条件 | 说明 |
+|---------|------|
+| 快捷键 | 按配置的快捷键切换隐藏/显示 |
+| 系统锁定 | 用户锁屏时自动隐藏目标窗口 |
+| 窗口最小化 | 目标窗口被最小化时自动隐藏 |
+| 超时关闭 | 窗口隐藏超过设定时间后关闭进程 |
 
 ## 技术
 

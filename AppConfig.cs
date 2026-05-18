@@ -29,11 +29,11 @@ public record AppConfig
     [JsonPropertyName("targetWindow")]
     public TargetWindowConfig TargetWindow { get; init; } = new();
 
-    [JsonPropertyName("autoHideOnFocusLost")]
-    public bool AutoHideOnFocusLost { get; init; } = false;
-
     [JsonPropertyName("autoCloseAfterMinutes")]
     public double AutoCloseAfterMinutes { get; init; } = 0;
+
+    [JsonPropertyName("autoStartOnBoot")]
+    public bool AutoStartOnBoot { get; init; } = false;
 
     public static AppConfig Load()
     {

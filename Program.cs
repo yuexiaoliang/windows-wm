@@ -30,6 +30,9 @@ class Program
 
         _config = AppConfig.Load();
 
+        // 设置开机自启
+        UpdateAutoStart(_config.AutoStartOnBoot);
+
         // 初始化自动关闭定时器
         WindowManager.InitAutoClose(_config.AutoCloseAfterMinutes);
 
@@ -46,13 +49,12 @@ class Program
             if (hwnd != 0)
             {
                 WindowManager.ToggleWindow(hwnd);
-                if (!WindowManager.IsHidden(hwnd))
-                    FocusMonitor.PostShow();
             }
         };
 
-        // 启动失焦自动隐藏
-        FocusMonitor.Start(_config);
+        // 启动最小化监控
+        FocusMonitor.UpdateConfig(_config);
+        FocusMonitor.Start();
 
         // 监听系统锁定/解锁事件
         SystemEvents.SessionSwitch += OnSessionSwitch;
@@ -76,5 +78,21 @@ class Program
             // 解锁后重新查找窗口句柄（可能被重置）
             _targetHwnd = WindowFinder.Find(_config!.TargetWindow);
         }
+    }
+
+    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunKeyName = "WindowsWM";
+
+    static void UpdateAutoStart(bool enabled)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, true)
+            ?? Registry.CurrentUser.CreateSubKey(RunKeyPath);
+
+        string exePath = AppDomain.CurrentDomain.BaseDirectory + "Windows WM.exe";
+
+        if (enabled)
+            key.SetValue(RunKeyName, $"\"{exePath}\"");
+        else
+            key.DeleteValue(RunKeyName, false);
     }
 }
