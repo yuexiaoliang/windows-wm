@@ -1,0 +1,10 @@
+{
+  "hotkey": {
+    "key": "F12",
+    "modifiers": [ "Ctrl", "Alt" ]
+  },
+  "targetWindow": {
+    "matchBy": "processName",
+    "value": "notepad.exe"
+  }
+}

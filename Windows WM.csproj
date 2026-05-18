@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>WindowsWM</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="config.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <Target Name="GenerateShortcuts" AfterTargets="Build">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\CreateShortcuts.ps1&quot; -ExePath &quot;$(TargetDir)$(TargetName).exe&quot; -OutputDir &quot;$(TargetDir.TrimEnd('\'))&quot;" />
+  </Target>
+
+  <Target Name="GeneratePublishShortcuts" AfterTargets="Publish">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\CreateShortcuts.ps1&quot; -ExePath &quot;$(PublishDir)$(TargetName).exe&quot; -OutputDir &quot;$(PublishDir.TrimEnd('\'))&quot;" />
+  </Target>
+
+</Project>
