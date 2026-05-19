@@ -143,6 +143,9 @@ public sealed class KeyboardHook : IDisposable
 
     private static uint ParseKey(string key)
     {
+        if (string.IsNullOrWhiteSpace(key))
+            throw new ArgumentException("Hotkey key cannot be empty.", nameof(key));
+
         if (key.Length == 1 && char.IsLetterOrDigit(key[0]))
             return char.ToUpperInvariant(key[0]);
 

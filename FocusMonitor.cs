@@ -4,34 +4,31 @@ namespace WindowsWM;
 
 public static class FocusMonitor
 {
-    private static readonly System.Windows.Forms.Timer _timer;
-    private static AppConfig? _config;
+    private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016;
+    private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
 
-    static FocusMonitor()
-    {
-        _timer = new System.Windows.Forms.Timer { Interval = 200 };
-        _timer.Tick += OnTick;
-    }
+    private static AppConfig? _config;
+    private static nint _hook;
+    private static WinEventDelegate? _delegate;
 
     public static void Start()
     {
-        _timer.Start();
+        _delegate = new WinEventDelegate(OnWinEvent);
+        _hook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZESTART, 0, _delegate, 0, 0, WINEVENT_OUTOFCONTEXT);
+        if (_hook == 0)
+        {
+            Logger.Error("Failed to register SetWinEventHook for minimize monitoring.");
+        }
     }
 
-    private static void OnTick(object? sender, EventArgs e)
+    public static void Stop()
     {
-        if (_config == null) return;
-
-        var hwnd = WindowFinder.Find(_config.TargetWindow);
-        if (hwnd == 0) return;
-
-        if (WindowManager.IsHidden(hwnd)) return;
-
-        // 窗口被最小化，也进行隐藏
-        if (IsIconic(hwnd))
+        if (_hook != 0)
         {
-            WindowManager.HideWindow(hwnd);
+            UnhookWinEvent(_hook);
+            _hook = 0;
         }
+        _delegate = null;
     }
 
     public static void UpdateConfig(AppConfig config)
@@ -39,6 +36,26 @@ public static class FocusMonitor
         _config = config;
     }
 
+    private static void OnWinEvent(nint hWinEventHook, uint eventType, nint hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
+    {
+        if (_config == null) return;
+        if (idObject != 0 || idChild != 0) return;
+
+        var targetHwnd = WindowFinder.Find(_config.TargetWindow);
+        if (targetHwnd == 0) return;
+        if (hwnd != targetHwnd) return;
+
+        if (!WindowManager.IsHidden(hwnd))
+        {
+            WindowManager.HideWindow(hwnd);
+        }
+    }
+
+    private delegate void WinEventDelegate(nint hWinEventHook, uint eventType, nint hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
+
     [DllImport("user32.dll")]
-    private static extern bool IsIconic(nint hWnd);
+    private static extern nint SetWinEventHook(uint eventMin, uint eventMax, nint hmodWinEventProc, WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWinEvent(nint hWinEventHook);
 }

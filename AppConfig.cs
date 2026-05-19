@@ -35,6 +35,14 @@ public record AppConfig
     [JsonPropertyName("autoStartOnBoot")]
     public bool AutoStartOnBoot { get; init; } = false;
 
+    public void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(TargetWindow.Value))
+            throw new InvalidOperationException("Configuration error: targetWindow.value cannot be empty.");
+        if (AutoCloseAfterMinutes < 0)
+            throw new InvalidOperationException("Configuration error: autoCloseAfterMinutes cannot be negative.");
+    }
+
     public static AppConfig Load()
     {
         string configDir = Path.Combine(

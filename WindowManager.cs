@@ -5,8 +5,8 @@ namespace WindowsWM;
 
 public static class WindowManager
 {
-    private static readonly Dictionary<nint, bool> HiddenWindows = new();
-    private static readonly Dictionary<nint, DateTime> HiddenAt = new();
+    private static readonly HashSet<nint> HiddenWindows = new();
+    private static readonly Dictionary<nint, (DateTime Time, uint Pid)> HiddenAt = new();
     private static System.Windows.Forms.Timer? _closeTimer;
     private static double _closeAfterMinutes;
 
@@ -30,8 +30,17 @@ public static class WindowManager
     {
         if (_closeAfterMinutes <= 0) return;
 
+        var now = DateTime.Now;
         var expired = HiddenAt
-            .Where(kvp => (DateTime.Now - kvp.Value).TotalMinutes >= _closeAfterMinutes)
+            .Where(kvp =>
+            {
+                var (time, expectedPid) = kvp.Value;
+                if ((now - time).TotalMinutes < _closeAfterMinutes)
+                    return false;
+
+                uint currentPid = GetPid(kvp.Key);
+                return currentPid == expectedPid || expectedPid == 0;
+            })
             .Select(kvp => kvp.Key)
             .ToList();
 
@@ -47,8 +56,8 @@ public static class WindowManager
         if (!IsWindow(hwnd)) return;
 
         ShowWindow(hwnd, SW_HIDE);
-        HiddenWindows[hwnd] = true;
-        HiddenAt[hwnd] = DateTime.Now;
+        HiddenWindows.Add(hwnd);
+        HiddenAt[hwnd] = (DateTime.Now, GetPid(hwnd));
     }
 
     public static void ShowWindow(nint hwnd)
@@ -56,16 +65,13 @@ public static class WindowManager
         if (hwnd == 0) return;
         if (!IsWindow(hwnd))
         {
-            HiddenWindows.Remove(hwnd);
-            HiddenAt.Remove(hwnd);
+            Cleanup(hwnd);
             return;
         }
 
-        // 先恢复窗口状态（处理全屏/最小化）
         SendMessage(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
         ShowWindow(hwnd, SW_RESTORE);
 
-        // 窗口可见后再强制获取焦点和前景窗口
         uint targetThread = GetWindowThreadProcessId(hwnd, out _);
         uint currentThread = GetCurrentThreadId();
         bool attached = false;
@@ -77,9 +83,10 @@ public static class WindowManager
 
         try
         {
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
             SetForegroundWindow(hwnd);
-            SendMessage(hwnd, WM_ACTIVATE, WA_ACTIVE, 0);
             SetFocus(hwnd);
+            SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
         }
         finally
         {
@@ -87,18 +94,14 @@ public static class WindowManager
                 AttachThreadInput(currentThread, targetThread, false);
         }
 
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
-        SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
-
-        HiddenWindows.Remove(hwnd);
-        HiddenAt.Remove(hwnd);
+        Cleanup(hwnd);
     }
 
     public static void ToggleWindow(nint hwnd)
     {
         if (hwnd == 0) return;
 
-        if (HiddenWindows.ContainsKey(hwnd) && HiddenWindows[hwnd])
+        if (HiddenWindows.Contains(hwnd))
         {
             ShowWindow(hwnd);
         }
@@ -110,43 +113,58 @@ public static class WindowManager
 
     public static bool IsHidden(nint hwnd)
     {
-        return hwnd != 0 && HiddenWindows.TryGetValue(hwnd, out bool hidden) && hidden;
+        return hwnd != 0 && HiddenWindows.Contains(hwnd);
     }
 
     private static void CloseWindow(nint hwnd)
     {
         if (!IsWindow(hwnd))
         {
-            HiddenWindows.Remove(hwnd);
-            HiddenAt.Remove(hwnd);
+            Cleanup(hwnd);
             return;
         }
 
-        // Try graceful close first
+        uint expectedPid = GetPid(hwnd);
         SendMessage(hwnd, WM_CLOSE, 0, 0);
 
-        // If still alive after 2s, kill the process
-        if (IsWindow(hwnd))
-        {
-            try
-            {
-                GetWindowThreadProcessId(hwnd, out uint pid);
-                var proc = Process.GetProcessById((int)pid);
-                if (!proc.HasExited) proc.Kill();
-            }
-            catch { }
-        }
+        _ = CloseWithDelayAsync(hwnd, expectedPid);
+        Cleanup(hwnd);
+    }
 
+    private static async Task CloseWithDelayAsync(nint hwnd, uint expectedPid)
+    {
+        await Task.Delay(2000);
+
+        if (!IsWindow(hwnd)) return;
+
+        uint currentPid = GetPid(hwnd);
+        if (expectedPid != 0 && currentPid != expectedPid) return;
+
+        try
+        {
+            var proc = Process.GetProcessById((int)currentPid);
+            if (!proc.HasExited) proc.Kill();
+        }
+        catch { }
+    }
+
+    private static void Cleanup(nint hwnd)
+    {
         HiddenWindows.Remove(hwnd);
         HiddenAt.Remove(hwnd);
+    }
+
+    private static uint GetPid(nint hwnd)
+    {
+        if (hwnd == 0) return 0;
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        return pid;
     }
 
     private const int SW_HIDE = 0;
     private const int SW_RESTORE = 9;
     private const uint WM_SYSCOMMAND = 0x0112;
     private const int SC_RESTORE = 0xF120;
-    private const uint WM_ACTIVATE = 0x0006;
-    private const int WA_ACTIVE = 1;
     private const uint WM_CLOSE = 0x0010;
     private const nint HWND_TOPMOST = (-1);
     private const nint HWND_NOTOPMOST = (-2);

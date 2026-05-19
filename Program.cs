@@ -25,21 +25,36 @@ class Program
 
         if (!InstanceManager.TryAcquireMutex())
         {
+            Logger.Info("Another instance is already running. Exiting.");
             return;
         }
 
-        _config = AppConfig.Load();
+        try
+        {
+            _config = AppConfig.Load();
+            _config.Validate();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Failed to load or validate configuration.", ex);
+            return;
+        }
 
-        // 设置开机自启
+        Logger.Info("Windows WM started.");
+
         UpdateAutoStart(_config.AutoStartOnBoot);
 
-        // 初始化自动关闭定时器
         WindowManager.InitAutoClose(_config.AutoCloseAfterMinutes);
 
         _targetHwnd = WindowFinder.Find(_config.TargetWindow);
         if (_targetHwnd != 0)
         {
+            Logger.Info($"Target window found (hwnd={_targetHwnd}). Hiding on startup.");
             WindowManager.HideWindow(_targetHwnd);
+        }
+        else
+        {
+            Logger.Info("Target window not found on startup.");
         }
 
         using var hook = new KeyboardHook(_config.Hotkey);
@@ -50,32 +65,36 @@ class Program
             {
                 WindowManager.ToggleWindow(hwnd);
             }
+            else
+            {
+                Logger.Info("Target window not found on hotkey press.");
+            }
         };
 
-        // 启动最小化监控
         FocusMonitor.UpdateConfig(_config);
         FocusMonitor.Start();
 
-        // 监听系统锁定/解锁事件
         SystemEvents.SessionSwitch += OnSessionSwitch;
 
         Application.Run();
+
+        FocusMonitor.Stop();
+        Logger.Info("Windows WM stopped.");
     }
 
     static void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
     {
         if (e.Reason == SessionSwitchReason.SessionLock)
         {
-            // 锁定时隐藏目标窗口
             _targetHwnd = WindowFinder.Find(_config!.TargetWindow);
             if (_targetHwnd != 0)
             {
+                Logger.Info("Session locked. Hiding target window.");
                 WindowManager.HideWindow(_targetHwnd);
             }
         }
         else if (e.Reason == SessionSwitchReason.SessionUnlock)
         {
-            // 解锁后重新查找窗口句柄（可能被重置）
             _targetHwnd = WindowFinder.Find(_config!.TargetWindow);
         }
     }

@@ -1,2 +1,5 @@
 bin/
 obj/
+output/
+*.user
+.vs/
