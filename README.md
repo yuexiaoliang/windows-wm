@@ -8,8 +8,10 @@
 - **指定窗口**：支持按进程名、窗口标题、窗口类名匹配
 - **启动即隐藏**：程序启动后自动隐藏目标窗口
 - **恢复最前**：窗口恢复时自动获取焦点并置顶
+- **自动全屏**：窗口从隐藏状态恢复时，若未处于全屏则自动触发全屏
 - **锁屏隐藏**：系统锁定时自动隐藏目标窗口
 - **最小化隐藏**：目标窗口被最小化时自动隐藏
+- **退出全屏隐藏**：目标窗口退出全屏时自动隐藏
 - **超时关闭**（可选）：窗口隐藏超过设定时间后自动关闭
 - **开机自启**（可选）：通过注册表设置开机自动运行
 - **无界面运行**：无窗口、无托盘图标，纯后台进程
@@ -21,7 +23,7 @@ dotnet build                    # Debug 构建
 dotnet build -c Release          # Release 构建
 ```
 
-输出目录：`bin/Release/net8.0-windows/`
+输出目录：`output/`
 
 ## 使用
 
@@ -56,10 +58,11 @@ dotnet build -c Release          # Release 构建
 ### 2. 运行
 
 ```bash
-./Windows\ WM.exe                          # 直接运行
-./Windows\ WM.exe --action start           # 启动服务
-./Windows\ WM.exe --action stop            # 停止服务
-./Windows\ WM.exe --action restart         # 重启服务
+./output/Windows\ WM.exe                          # 直接运行
+./output/Windows\ WM.exe --action start           # 启动服务
+./output/Windows\ WM.exe --action stop            # 停止服务
+./output/Windows\ WM.exe --action restart         # 重启服务
+./output/Windows\ WM.exe --action fullscreen      # 触发目标窗口全屏
 ```
 
 ### 3. 使用流程
@@ -97,12 +100,13 @@ dotnet build -c Release          # Release 构建
 | 快捷键 | 按配置的快捷键切换隐藏/显示 |
 | 系统锁定 | 用户锁屏时自动隐藏目标窗口 |
 | 窗口最小化 | 目标窗口被最小化时自动隐藏 |
+| 退出全屏 | 目标窗口退出全屏状态时自动隐藏 |
 | 超时关闭 | 窗口隐藏超过设定时间后关闭进程 |
 
 ## 技术
 
 - **.NET 8.0** (Windows)
-- **Raw Input API**：全局键盘捕获
+- **Low Level Keyboard Hook** (`WH_KEYBOARD_LL`)：全局键盘捕获，兼容应用全屏场景
 - **Win32 P/Invoke**：窗口操作
 - **命名 Mutex**：单实例保证
 
