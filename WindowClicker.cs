@@ -7,50 +7,24 @@ public static class WindowClicker
 {
     public static void ClickAtTopRight(nint hwnd, int rightOffset, int topOffset)
     {
-        Logger.Info($"[ClickAtTopRight] start hwnd=0x{hwnd:X}, rightOffset={rightOffset}, topOffset={topOffset}");
-
-        if (hwnd == 0)
-        {
-            Logger.Info("[ClickAtTopRight] hwnd is 0, abort.");
-            return;
-        }
-
-        if (!IsWindow(hwnd))
-        {
-            Logger.Info("[ClickAtTopRight] IsWindow returned false, abort.");
-            return;
-        }
+        if (hwnd == 0) return;
+        if (!IsWindow(hwnd)) return;
 
         nint targetHwnd = FindFlutterView(hwnd);
         if (targetHwnd == 0) targetHwnd = hwnd;
 
-        if (!GetWindowRect(targetHwnd, out RECT rect))
-        {
-            Logger.Info("[ClickAtTopRight] GetWindowRect failed, abort.");
-            return;
-        }
+        if (!GetWindowRect(targetHwnd, out RECT rect)) return;
 
         int screenX = rect.right - rightOffset;
         int screenY = rect.top + topOffset;
-        Logger.Info($"[ClickAtTopRight] targetRect=({rect.left},{rect.top},{rect.right},{rect.bottom}), screenPos=({screenX},{screenY})");
 
         GetCursorPos(out POINT oldPos);
-        Logger.Info($"[ClickAtTopRight] oldCursorPos=({oldPos.x},{oldPos.y})");
-
-        bool moved = SetCursorPos(screenX, screenY);
-        Logger.Info($"[ClickAtTopRight] SetCursorPos({screenX},{screenY}) returned {moved}");
-
-        Thread.Sleep(100);
+        SetCursorPos(screenX, screenY);
         mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-        Logger.Info("[ClickAtTopRight] LEFTDOWN sent");
-
         Thread.Sleep(50);
         mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
-        Logger.Info("[ClickAtTopRight] LEFTUP sent");
-
-        Thread.Sleep(100);
-        bool restored = SetCursorPos(oldPos.x, oldPos.y);
-        Logger.Info($"[ClickAtTopRight] restored to ({oldPos.x},{oldPos.y}) returned {restored}");
+        Thread.Sleep(50);
+        SetCursorPos(oldPos.x, oldPos.y);
     }
 
     private static nint FindFlutterView(nint parent)

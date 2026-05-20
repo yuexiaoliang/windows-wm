@@ -21,23 +21,12 @@ public static class FocusMonitor
     {
         _minimizeDelegate = new WinEventDelegate(OnMinimizeEvent);
         _minimizeHook = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZESTART, 0, _minimizeDelegate, 0, 0, WINEVENT_OUTOFCONTEXT);
-        if (_minimizeHook == 0)
-        {
-            Logger.Error("Failed to register SetWinEventHook for minimize monitoring.");
-        }
-
         _locationDelegate = new WinEventDelegate(OnLocationChangeEvent);
         _locationHook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, 0, _locationDelegate, 0, 0, WINEVENT_OUTOFCONTEXT);
-        if (_locationHook == 0)
-        {
-            Logger.Error("Failed to register SetWinEventHook for location monitoring.");
-        }
 
         _pollTimer = new System.Windows.Forms.Timer { Interval = 500 };
         _pollTimer.Tick += OnPollTick;
         _pollTimer.Start();
-
-        Logger.Info("FocusMonitor started.");
     }
 
     public static void Stop()
@@ -109,17 +98,9 @@ public static class FocusMonitor
         if (byGeometry != _lastFullscreen)
         {
             _lastFullscreen = byGeometry;
-            if (byGeometry)
+            if (!byGeometry && !WindowManager.IsHidden(hwnd))
             {
-                Logger.Info("[全屏] 进入全屏");
-            }
-            else
-            {
-                Logger.Info("[全屏] 退出全屏");
-                if (!WindowManager.IsHidden(hwnd))
-                {
-                    WindowManager.HideWindow(hwnd);
-                }
+                WindowManager.HideWindow(hwnd);
             }
         }
     }
