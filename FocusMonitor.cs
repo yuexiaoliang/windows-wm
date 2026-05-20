@@ -89,6 +89,11 @@ public static class FocusMonitor
         if (targetHwnd == 0) return;
 
         DetectFullscreenTransition(targetHwnd);
+
+        if (IsIconic(targetHwnd) && !WindowManager.IsHidden(targetHwnd))
+        {
+            WindowManager.HideWindow(targetHwnd);
+        }
     }
 
     private static void DetectFullscreenTransition(nint hwnd)
@@ -112,4 +117,7 @@ public static class FocusMonitor
 
     [DllImport("user32.dll")]
     private static extern bool UnhookWinEvent(nint hWinEventHook);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(nint hWnd);
 }
