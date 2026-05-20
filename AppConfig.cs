@@ -35,6 +35,9 @@ public record AppConfig
     [JsonPropertyName("autoStartOnBoot")]
     public bool AutoStartOnBoot { get; init; } = false;
 
+    [JsonPropertyName("autoFullscreenOnShow")]
+    public bool AutoFullscreenOnShow { get; init; } = true;
+
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(TargetWindow.Value))

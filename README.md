@@ -42,7 +42,8 @@ dotnet build -c Release          # Release 构建
     "value": "notepad.exe"
   },
   "autoCloseAfterMinutes": 0,
-  "autoStartOnBoot": false
+  "autoStartOnBoot": false,
+  "autoFullscreenOnShow": true
 }
 ```
 
@@ -54,6 +55,7 @@ dotnet build -c Release          # Release 构建
 | `targetWindow.value` | 匹配值 | `""` |
 | `autoCloseAfterMinutes` | 隐藏 N 分钟后自动关闭（0=关闭此功能） | `0` |
 | `autoStartOnBoot` | 开机自启（通过注册表 `HKCU\...\Run` 实现） | `false` |
+| `autoFullscreenOnShow` | 窗口从隐藏恢复时自动触发全屏 | `true` |
 
 ### 2. 运行
 

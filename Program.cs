@@ -67,7 +67,7 @@ class Program
             {
                 bool wasHidden = WindowManager.IsHidden(hwnd);
                 WindowManager.ToggleWindow(hwnd);
-                if (wasHidden)
+                if (wasHidden && _config!.AutoFullscreenOnShow)
                 {
                     var (byGeometry, _, _, _) = FullscreenDetector.GetFullscreenStates(hwnd);
                     if (!byGeometry)

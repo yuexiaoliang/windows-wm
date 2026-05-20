@@ -63,6 +63,7 @@ Stored in `%APPDATA%\WindowsWM\config.json`:
 | `targetWindow.value` | Match value | `""` |
 | `autoCloseAfterMinutes` | Kill window after N minutes hidden (0 = disabled) | `0` |
 | `autoStartOnBoot` | Register in `HKCU\...\Run` for startup | `false` |
+| `autoFullscreenOnShow` | Trigger fullscreen when showing a hidden window | `true` |
 
 ## Important implementation details
 
