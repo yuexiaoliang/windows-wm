@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -19,6 +20,22 @@ class Program
                 case "start": InstanceManager.Start(); break;
                 case "stop": InstanceManager.Stop(); break;
                 case "restart": InstanceManager.Restart(); break;
+                case "fullscreen":
+                {
+                    var cfg = AppConfig.Load();
+                    var hwnd = WindowFinder.Find(cfg.TargetWindow);
+                    if (hwnd != 0)
+                    {
+                        Logger.Info($"Clicking fullscreen button on hwnd=0x{hwnd:X}");
+                        WindowClicker.ClickAtTopRight(hwnd, 111, 19);
+                    }
+                    else
+                    {
+                        Logger.Info("Target window not found.");
+                    }
+                    Thread.Sleep(500);
+                    break;
+                }
             }
             return;
         }
@@ -71,6 +88,9 @@ class Program
             }
         };
 
+        using var mouseHook = new MouseHook();
+        mouseHook.Clicked += LogMouseClick;
+
         FocusMonitor.UpdateConfig(_config);
         FocusMonitor.Start();
 
@@ -114,4 +134,46 @@ class Program
         else
             key.DeleteValue(RunKeyName, false);
     }
+
+    static void LogMouseClick(nint hwnd, int x, int y, uint button)
+    {
+        var sbClass = new StringBuilder(256);
+        GetClassName(hwnd, sbClass, sbClass.Capacity);
+
+        var sbText = new StringBuilder(512);
+        GetWindowText(hwnd, sbText, sbText.Capacity);
+
+        GetWindowThreadProcessId(hwnd, out uint pid);
+
+        nint rootHwnd = GetAncestor(hwnd, GA_ROOT);
+        var sbRootClass = new StringBuilder(256);
+        GetClassName(rootHwnd, sbRootClass, sbRootClass.Capacity);
+
+        var sbRootText = new StringBuilder(512);
+        GetWindowText(rootHwnd, sbRootText, sbRootText.Capacity);
+
+        string buttonName = button switch
+        {
+            0x0201 => "LMB",
+            0x0204 => "RMB",
+            0x0207 => "MMB",
+            _ => $"0x{button:X}"
+        };
+
+        Logger.Info($"[鼠标点击] button={buttonName}, pos=({x},{y}), hwnd=0x{hwnd:X}, class='{sbClass}', text='{sbText}', pid={pid}, rootHwnd=0x{rootHwnd:X}, rootClass='{sbRootClass}', rootText='{sbRootText}'");
+    }
+
+    private const int GA_ROOT = 2;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(nint hWnd, StringBuilder lpClassName, int nMaxCount);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(nint hWnd, StringBuilder lpString, int nMaxCount);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetAncestor(nint hwnd, uint gaFlags);
 }
