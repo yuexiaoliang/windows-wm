@@ -17,6 +17,7 @@ public sealed class KeyboardLLHook : IDisposable
     private readonly bool _winRequired;
 
     private static readonly HashSet<uint> _pressedKeys = new();
+    private readonly System.Windows.Forms.Timer _actionTimer;
 
     public KeyboardLLHook(HotkeyConfig config)
     {
@@ -26,6 +27,13 @@ public sealed class KeyboardLLHook : IDisposable
         _shiftRequired = config.Modifiers.Contains("Shift", StringComparer.OrdinalIgnoreCase);
         _winRequired = config.Modifiers.Contains("Win", StringComparer.OrdinalIgnoreCase)
                     || config.Modifiers.Contains("Windows", StringComparer.OrdinalIgnoreCase);
+
+        _actionTimer = new System.Windows.Forms.Timer { Interval = 50 };
+        _actionTimer.Tick += (_, _) =>
+        {
+            _actionTimer.Stop();
+            Pressed?.Invoke();
+        };
 
         _proc = HookCallback;
         _hookId = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
@@ -60,9 +68,9 @@ public sealed class KeyboardLLHook : IDisposable
                 bool match = ctrl == _ctrlRequired && alt == _altRequired
                           && shift == _shiftRequired && win == _winRequired;
 
-                if (match)
+                if (match && !_actionTimer.Enabled)
                 {
-                    Pressed?.Invoke();
+                    _actionTimer.Start();
                 }
             }
         }
@@ -72,6 +80,9 @@ public sealed class KeyboardLLHook : IDisposable
 
     public void Dispose()
     {
+        _actionTimer.Stop();
+        _actionTimer.Dispose();
+
         if (_hookId != 0)
         {
             UnhookWindowsHookEx(_hookId);
