@@ -80,7 +80,17 @@ class Program
             var hwnd = WindowFinder.Find(_config.TargetWindow);
             if (hwnd != 0)
             {
+                bool wasHidden = WindowManager.IsHidden(hwnd);
                 WindowManager.ToggleWindow(hwnd);
+                if (wasHidden)
+                {
+                    var (byGeometry, _, _, _) = FullscreenDetector.GetFullscreenStates(hwnd);
+                    if (!byGeometry)
+                    {
+                        Logger.Info("Window shown, triggering fullscreen.");
+                        WindowClicker.ClickAtTopRight(hwnd, 111, 19);
+                    }
+                }
             }
             else
             {
