@@ -38,6 +38,9 @@ public record AppConfig
     [JsonPropertyName("autoFullscreenOnShow")]
     public bool AutoFullscreenOnShow { get; init; } = true;
 
+    [JsonPropertyName("autoHideOnFullscreenExit")]
+    public bool AutoHideOnFullscreenExit { get; init; } = true;
+
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(TargetWindow.Value))

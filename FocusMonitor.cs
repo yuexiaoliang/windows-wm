@@ -98,7 +98,7 @@ public static class FocusMonitor
         if (byGeometry != _lastFullscreen)
         {
             _lastFullscreen = byGeometry;
-            if (!byGeometry && !WindowManager.IsHidden(hwnd))
+            if (!byGeometry && _config!.AutoHideOnFullscreenExit && !WindowManager.IsHidden(hwnd))
             {
                 WindowManager.HideWindow(hwnd);
             }
