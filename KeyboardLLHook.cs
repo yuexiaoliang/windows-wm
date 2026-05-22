@@ -32,6 +32,12 @@ public sealed class KeyboardLLHook : IDisposable
         _actionTimer.Tick += (_, _) =>
         {
             _actionTimer.Stop();
+            // Release any keys still tracked as pressed to prevent stuck modifier state
+            foreach (var vk in _pressedKeys.ToArray())
+            {
+                keybd_event((byte)vk, 0, KEYEVENTF_KEYUP, 0);
+            }
+            _pressedKeys.Clear();
             Pressed?.Invoke();
         };
 
@@ -71,6 +77,8 @@ public sealed class KeyboardLLHook : IDisposable
                 if (match && !_actionTimer.Enabled)
                 {
                     _actionTimer.Start();
+                    // Swallow the target key so Sunlogin never receives it
+                    return 1;
                 }
             }
         }
@@ -173,4 +181,9 @@ public sealed class KeyboardLLHook : IDisposable
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern nint GetModuleHandle(string? lpModuleName);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, nint dwExtraInfo);
+
+    private const uint KEYEVENTF_KEYUP = 0x0002;
 }
